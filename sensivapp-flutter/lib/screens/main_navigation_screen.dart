@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -5,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/app_theme.dart';
 import '../models/contato.dart';
 import '../services/contato_service.dart';
+
 import 'home_screen.dart';
 import 'diario_screen.dart';
 import 'artigos_screen.dart';
@@ -21,8 +23,6 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int abaAtual = 0;
-
-  final List<Widget> telas = const [];
 
   void mudarAba(int indice) {
     setState(() => abaAtual = indice);
@@ -181,9 +181,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     try {
       final contatos = await ContatoService.listar();
 
-      if (contatos.isEmpty) {
-        if (!mounted) return;
+      if (!mounted) return;
 
+      if (contatos.isEmpty) {
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -207,9 +207,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         mensagem('Não foi possível abrir o aplicativo de telefone.');
       }
     } catch (e) {
-      mensagem(
-        'Não foi possível acessar seus contatos. Verifique sua conexão.',
-      );
+      mensagem('Não foi possível acessar seus contatos.');
     }
   }
 
@@ -232,6 +230,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         return const ListaAudioScreen(tipo: 'som');
       case 4:
         return const ListaAudioScreen(tipo: 'meditacao');
+      case 5:
+        return const PerfilScreen();
       default:
         return HomeScreen(mudarAba: mudarAba);
     }
@@ -276,7 +276,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ),
               Positioned(
                 right: 18,
-                bottom: 92,
+                bottom: 82,
                 child: FloatingActionButton(
                   heroTag: 'botaoEmergencia',
                   onPressed: abrirEmergencia,
@@ -293,7 +293,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border(
-                top: BorderSide(color: AppTheme.borda.withOpacity(0.8)),
+                top: BorderSide(
+                  color: AppTheme.borda.withOpacity(0.8),
+                ),
               ),
             ),
             child: NavigationBar(
@@ -327,6 +329,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   icon: Icon(Icons.spa_outlined),
                   selectedIcon: Icon(Icons.spa_rounded),
                   label: 'Meditar',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: 'Perfil',
                 ),
               ],
             ),

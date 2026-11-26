@@ -8,6 +8,9 @@ import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/cadastro_screen.dart';
 import 'screens/main_navigation_screen.dart';
+import 'screens/favoritos_screen.dart';
+import 'screens/sensibilidades_screen.dart';
+import 'screens/contatos_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,9 +40,12 @@ class SensivApp extends StatelessWidget {
         ],
         home: const SplashScreen(),
         routes: {
-          '/login': (_) => const LoginScreen(),
-          '/cadastro': (_) => const CadastroScreen(),
-          '/app': (_) => const MainNavigationScreen(),
+         '/login': (_) => const LoginScreen(),
+         '/cadastro': (_) => const CadastroScreen(),
+         '/app': (_) => const MainNavigationScreen(),
+        '/favoritos': (_) => const FavoritosScreen(),
+        '/sensibilidades': (_) => const SensibilidadesScreen(),
+        '/contatos': (_) => const ContatosScreen(),
         },
       ),
     );

@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/conteudo.dart';
@@ -66,7 +67,8 @@ class _ArtigosScreenState extends State<ArtigosScreen> {
               const SizedBox(height: 22),
               if (artigos.isEmpty)
                 const AppCard(
-                    child: Text('Nenhum artigo disponível no momento.')),
+                  child: Text('Nenhum artigo disponível no momento.'),
+                ),
               ...artigos.map((artigo) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 15),
@@ -83,28 +85,37 @@ class _ArtigosScreenState extends State<ArtigosScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (artigo.imagemUrl != null &&
-                            artigo.imagemUrl!.isNotEmpty)
-                          ClipRRect(
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(22),
+                        ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(22),
+                          ),
+                          child: Container(
+                            height: 155,
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Color(0xFFDCD0F5),
+                                  Color(0xFFDCE8FA),
+                                  Color(0xFFE9DDF5),
+                                ],
+                              ),
                             ),
-                            child: Image.network(
-                              artigo.imagemUrl!,
-                              height: 155,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                height: 110,
-                                color: AppTheme.azulClaro,
-                                child: const Icon(
+                            child: const Padding(
+                              padding: EdgeInsets.only(left: 22),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Icon(
                                   Icons.menu_book_rounded,
-                                  size: 38,
-                                  color: AppTheme.azulEscuro,
+                                  size: 42,
+                                  color: AppTheme.lilasEscuro,
                                 ),
                               ),
                             ),
                           ),
+                        ),
                         Padding(
                           padding: const EdgeInsets.all(17),
                           child: Column(

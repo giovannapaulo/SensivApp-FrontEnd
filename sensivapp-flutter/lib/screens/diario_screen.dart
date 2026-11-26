@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:intl/intl.dart';
@@ -58,7 +59,8 @@ class _DiarioScreenState extends State<DiarioScreen> {
 
     if (!vozDisponivel) {
       mensagem(
-          'O reconhecimento de voz não está disponível neste dispositivo.');
+        'O reconhecimento de voz não está disponível neste dispositivo.',
+      );
       return;
     }
 
@@ -121,6 +123,258 @@ class _DiarioScreenState extends State<DiarioScreen> {
       mensagem(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => salvando = false);
+    }
+  }
+
+  Future<void> editarRegistro(Sintoma registro) async {
+    final controller = TextEditingController(
+      text: registro.anotacoes,
+    );
+
+    int nivelEdicao = registro.nivel;
+    bool atualizando = false;
+
+    await showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, atualizarDialog) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              title: const Text(
+                'Editar registro',
+                style: TextStyle(
+                  color: AppTheme.texto,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Nível de sobrecarga',
+                      style: TextStyle(
+                        color: AppTheme.textoSecundario,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: List.generate(5, (index) {
+                        final valor = index + 1;
+                        final selecionado = nivelEdicao == valor;
+
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                            ),
+                            child: GestureDetector(
+                              onTap: () {
+                                atualizarDialog(() {
+                                  nivelEdicao = valor;
+                                });
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: selecionado
+                                      ? corNivel(valor)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(11),
+                                  border: Border.all(
+                                    color: selecionado
+                                        ? corNivel(valor)
+                                        : AppTheme.borda,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    '$valor',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: selecionado
+                                          ? Colors.white
+                                          : AppTheme.texto,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Intensidade: ${nomeNivel(nivelEdicao)}',
+                      style: TextStyle(
+                        color: corNivel(nivelEdicao),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Anotações',
+                      style: TextStyle(
+                        color: AppTheme.textoSecundario,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: controller,
+                      minLines: 4,
+                      maxLines: 7,
+                      decoration: const InputDecoration(
+                        hintText: 'Edite suas anotações...',
+                        filled: true,
+                        fillColor: Colors.white,
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: atualizando
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: const Text(
+                    'Cancelar',
+                    style: TextStyle(
+                      color: AppTheme.textoSecundario,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: atualizando
+                      ? null
+                      : () async {
+                          if (controller.text.trim().isEmpty) {
+                            mensagem('A anotação não pode ficar vazia.');
+                            return;
+                          }
+
+                          atualizarDialog(() {
+                            atualizando = true;
+                          });
+
+                          try {
+                            await SintomaService.atualizar(
+                              id: registro.id,
+                              nivel: nivelEdicao,
+                              anotacoes: controller.text.trim(),
+                            );
+
+                            if (!mounted) return;
+
+                            Navigator.pop(dialogContext);
+                            await carregarRegistros();
+
+                            if (mounted) {
+                              mensagem('Registro atualizado com sucesso.');
+                            }
+                          } catch (e) {
+                            atualizarDialog(() {
+                              atualizando = false;
+                            });
+
+                            mensagem(
+                              e.toString().replaceFirst('Exception: ', ''),
+                            );
+                          }
+                        },
+                  child: atualizando
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text('Salvar alterações'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    controller.dispose();
+  }
+
+  Future<void> excluirRegistro(Sintoma registro) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          title: const Text(
+            'Excluir registro?',
+            style: TextStyle(
+              color: AppTheme.texto,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: const Text(
+            'Tem certeza de que deseja excluir este registro do diário? '
+            'Essa ação não poderá ser desfeita.',
+            style: TextStyle(
+              color: AppTheme.textoSecundario,
+              height: 1.4,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text(
+                'Cancelar',
+                style: TextStyle(
+                  color: AppTheme.textoSecundario,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text(
+                'Excluir',
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar != true) return;
+
+    try {
+      await SintomaService.excluir(registro.id);
+
+      await carregarRegistros();
+
+      if (mounted) {
+        mensagem('Registro excluído com sucesso.');
+      }
+    } catch (e) {
+      mensagem(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -368,6 +622,37 @@ class _DiarioScreenState extends State<DiarioScreen> {
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: AppTheme.textoSecundario,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            IconButton(
+                              onPressed: () => editarRegistro(registro),
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                              ),
+                              color: AppTheme.lilasEscuro,
+                              tooltip: 'Editar registro',
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.all(5),
+                              constraints: const BoxConstraints(
+                                minWidth: 30,
+                                minHeight: 30,
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => excluirRegistro(registro),
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                              ),
+                              color: Colors.redAccent,
+                              tooltip: 'Excluir registro',
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.all(5),
+                              constraints: const BoxConstraints(
+                                minWidth: 30,
+                                minHeight: 30,
                               ),
                             ),
                           ],

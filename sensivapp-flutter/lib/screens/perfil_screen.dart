@@ -1,9 +1,11 @@
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../providers/auth_provider.dart';
 import '../widgets/sensiv_app_bar.dart';
@@ -22,6 +24,10 @@ class _PerfilScreenState extends State<PerfilScreen> {
   final ImagePicker _picker = ImagePicker();
 
   bool _carregandoFoto = false;
+  Uint8List? _fotoLocal;
+
+  static const String _chaveFoto = 'sensivapp_foto_local';
+  static const String _chaveDataFoto = 'sensivapp_foto_data';
 
   final List<String> _tarefas = [
     'Beber água',
@@ -46,6 +52,40 @@ class _PerfilScreenState extends State<PerfilScreen> {
   static const Color rosa = Color(0xFFF8E8F0);
   static const Color texto = Color(0xFF514B5D);
 
+  @override
+  void initState() {
+    super.initState();
+    _carregarFotoLocal();
+  }
+
+  Future<void> _carregarFotoLocal() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      final imagemSalva = prefs.getString(_chaveFoto);
+      final dataSalva = prefs.getInt(_chaveDataFoto);
+
+      if (imagemSalva == null || dataSalva == null) return;
+
+      const vinteQuatroHoras = 24 * 60 * 60 * 1000;
+      final agora = DateTime.now().millisecondsSinceEpoch;
+
+      if (agora - dataSalva >= vinteQuatroHoras) {
+        await prefs.remove(_chaveFoto);
+        await prefs.remove(_chaveDataFoto);
+        return;
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _fotoLocal = base64Decode(imagemSalva);
+      });
+    } catch (e) {
+      debugPrint('Erro ao carregar foto local: $e');
+    }
+  }
+
   Future<void> _escolherFoto(ImageSource origem) async {
     try {
       final XFile? imagem = await _picker.pickImage(
@@ -60,36 +100,42 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
       final Uint8List bytes = await imagem.readAsBytes();
 
-      final String extensao = imagem.name.contains('.')
-          ? imagem.name.split('.').last.toLowerCase()
-          : 'jpg';
+      final prefs = await SharedPreferences.getInstance();
 
-      await context.read<AuthProvider>().atualizarFotoPerfil(
-        imagem: bytes,
-        extensao: extensao,
+      await prefs.setString(
+        _chaveFoto,
+        base64Encode(bytes),
+      );
+
+      await prefs.setInt(
+        _chaveDataFoto,
+        DateTime.now().millisecondsSinceEpoch,
       );
 
       if (!mounted) return;
 
+      setState(() {
+        _fotoLocal = bytes;
+        _carregandoFoto = false;
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Foto de perfil atualizada!'),
+          content: Text('Foto salva no dispositivo por 24 horas!'),
           backgroundColor: roxoEscuro,
         ),
       );
     } catch (e) {
       if (!mounted) return;
 
+      setState(() => _carregandoFoto = false);
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Não foi possível atualizar a foto: $e'),
+          content: Text('Não foi possível salvar a foto: $e'),
           backgroundColor: Colors.redAccent,
         ),
       );
-    } finally {
-      if (mounted) {
-        setState(() => _carregandoFoto = false);
-      }
     }
   }
 
@@ -342,7 +388,6 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
     final String nome = usuario?.nome ?? 'Usuário';
     final String email = usuario?.email ?? '';
-    final String? urlFoto = usuario?.urlFoto;
 
     return Scaffold(
       appBar: const SensivAppBar(),
@@ -379,15 +424,14 @@ class _PerfilScreenState extends State<PerfilScreen> {
                           child: CircleAvatar(
                             radius: 43,
                             backgroundColor: Colors.white,
-                            backgroundImage:
-                                urlFoto != null && urlFoto.isNotEmpty
-                                    ? NetworkImage(urlFoto)
-                                    : null,
+                            backgroundImage: _fotoLocal != null
+                                ? MemoryImage(_fotoLocal!)
+                                : null,
                             child: _carregandoFoto
                                 ? const CircularProgressIndicator(
                                     color: roxo,
                                   )
-                                : (urlFoto == null || urlFoto.isEmpty)
+                                : _fotoLocal == null
                                     ? const Icon(
                                         Icons.person_outline,
                                         size: 45,

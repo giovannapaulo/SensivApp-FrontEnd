@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import '../core/app_theme.dart';
 import '../models/conteudo.dart';
 
@@ -226,14 +228,53 @@ class _ArtigoDetalheScreenState extends State<ArtigoDetalheScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          RichText(
-            text: TextSpan(
-              style: const TextStyle(
+          MarkdownBody(
+            data: artigo.conteudo,
+            selectable: true,
+            styleSheet: MarkdownStyleSheet(
+              p: const TextStyle(
                 fontSize: 16,
                 height: 1.85,
                 color: AppTheme.texto,
               ),
-              children: montarTextoDestacado(artigo.conteudo),
+              h1: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.texto,
+              ),
+              h2: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.texto,
+              ),
+              h3: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.texto,
+              ),
+              listBullet: const TextStyle(
+                fontSize: 16,
+                color: AppTheme.texto,
+              ),
+              blockquote: const TextStyle(
+                fontSize: 16,
+                height: 1.7,
+                color: AppTheme.textoSecundario,
+              ),
+              blockquoteDecoration: BoxDecoration(
+                color: AppTheme.azulClaro,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              horizontalRuleDecoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: AppTheme.azulClaro,
+                    width: 1.5,
+                  ),
+                ),
+              ),
+              blockSpacing: 16,
+              listIndent: 24,
             ),
           ),
         ],

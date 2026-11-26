@@ -1,7 +1,9 @@
+
 import 'package:flutter/material.dart';
 import '../screens/perfil_screen.dart';
 
-class SensivAppBar extends StatelessWidget implements PreferredSizeWidget {
+class SensivAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
   const SensivAppBar({super.key});
 
   static const Color lilas = Color(0xFFB9A5E8);
@@ -9,6 +11,23 @@ class SensivAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => const Size.fromHeight(70);
+
+  void _irParaHome(BuildContext context) {
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      '/app',
+      (route) => false,
+    );
+  }
+
+  void _abrirPerfil(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const PerfilScreen(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,32 +38,37 @@ class SensivAppBar extends StatelessWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: false,
       toolbarHeight: 70,
       titleSpacing: 20,
-      title: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: lilas.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(13),
+      title: InkWell(
+        onTap: () => _irParaHome(context),
+        borderRadius: BorderRadius.circular(12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: lilas.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(
+                Icons.spa_rounded,
+                color: lilas,
+                size: 23,
+              ),
             ),
-            child: const Icon(
-              Icons.spa_rounded,
-              color: lilas,
-              size: 23,
+            const SizedBox(width: 10),
+            const Text(
+              'SensivApp',
+              style: TextStyle(
+                color: Color(0xFF51466B),
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          const Text(
-            'SensivApp',
-            style: TextStyle(
-              color: Color(0xFF51466B),
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
       actions: [
         Padding(
@@ -55,14 +79,7 @@ class SensivAppBar extends StatelessWidget implements PreferredSizeWidget {
               shape: const CircleBorder(),
               child: InkWell(
                 customBorder: const CircleBorder(),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const PerfilScreen(),
-                    ),
-                  );
-                },
+                onTap: () => _abrirPerfil(context),
                 child: const Padding(
                   padding: EdgeInsets.all(10),
                   child: Icon(

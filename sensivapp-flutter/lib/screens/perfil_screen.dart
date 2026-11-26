@@ -60,10 +60,9 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
       final Uint8List bytes = await imagem.readAsBytes();
 
-      final String extensao =
-          imagem.name.contains('.')
-              ? imagem.name.split('.').last.toLowerCase()
-              : 'jpg';
+      final String extensao = imagem.name.contains('.')
+          ? imagem.name.split('.').last.toLowerCase()
+          : 'jpg';
 
       await context.read<AuthProvider>().atualizarFotoPerfil(
         imagem: bytes,
@@ -150,9 +149,10 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   void _abrirTela(Widget tela) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => tela),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => tela,
+      ),
     );
   }
 
@@ -180,55 +180,58 @@ class _PerfilScreenState extends State<PerfilScreen> {
               ),
               content: SizedBox(
                 width: double.maxFinite,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        '$concluidas de ${_tarefas.length} concluídas',
-                        style: const TextStyle(
-                          color: texto,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        value: concluidas / _tarefas.length,
-                        minHeight: 7,
-                        backgroundColor: lilas,
-                        color: roxo,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ...List.generate(_tarefas.length, (index) {
-                      return CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity:
-                            ListTileControlAffinity.leading,
-                        activeColor: roxo,
-                        title: Text(
-                          _tarefas[index],
-                          style: TextStyle(
-                            fontSize: 14,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '$concluidas de ${_tarefas.length} concluídas',
+                          style: const TextStyle(
                             color: texto,
-                            decoration: _tarefasConcluidas[index]
-                                ? TextDecoration.lineThrough
-                                : TextDecoration.none,
+                            fontSize: 13,
                           ),
                         ),
-                        value: _tarefasConcluidas[index],
-                        onChanged: (valor) {
-                          atualizarDialog(() {
-                            _tarefasConcluidas[index] = valor ?? false;
-                          });
-                        },
-                      );
-                    }),
-                  ],
+                      ),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          value: concluidas / _tarefas.length,
+                          minHeight: 7,
+                          backgroundColor: lilas,
+                          color: roxo,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      ...List.generate(_tarefas.length, (index) {
+                        return CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity:
+                              ListTileControlAffinity.leading,
+                          activeColor: roxo,
+                          title: Text(
+                            _tarefas[index],
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: texto,
+                              decoration: _tarefasConcluidas[index]
+                                  ? TextDecoration.lineThrough
+                                  : TextDecoration.none,
+                            ),
+                          ),
+                          value: _tarefasConcluidas[index],
+                          onChanged: (valor) {
+                            atualizarDialog(() {
+                              _tarefasConcluidas[index] =
+                                  valor ?? false;
+                            });
+                          },
+                        );
+                      }),
+                    ],
+                  ),
                 ),
               ),
               actions: [
@@ -445,9 +448,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 25),
-
               const Text(
                 'Meu espaço',
                 style: TextStyle(
@@ -456,9 +457,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 13),
-
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
@@ -501,9 +500,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 25),
-
               const Text(
                 'Outras opções',
                 style: TextStyle(
@@ -512,17 +509,13 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 12),
-
               _botaoSecundario(
                 icone: Icons.check_circle_outline,
                 titulo: 'Minhas tarefas',
                 aoClicar: _mostrarTarefas,
               ),
-
               const SizedBox(height: 9),
-
               _botaoSecundario(
                 icone: Icons.info_outline,
                 titulo: 'Sobre o SensivApp',
@@ -536,9 +529,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   );
                 },
               ),
-
               const SizedBox(height: 9),
-
               _botaoSecundario(
                 icone: Icons.logout,
                 titulo: 'Sair da conta',

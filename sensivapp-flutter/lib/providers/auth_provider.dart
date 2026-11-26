@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../models/usuario.dart';
@@ -40,18 +42,15 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       final resposta = await AuthService.login(email, senha);
-
       _usuario = resposta['usuario'] as Usuario;
 
       _carregando = false;
       notifyListeners();
-
       return true;
     } catch (e) {
       _erro = e.toString().replaceFirst('Exception: ', '');
       _carregando = false;
       notifyListeners();
-
       return false;
     }
   }
@@ -72,7 +71,6 @@ class AuthProvider extends ChangeNotifier {
         final ano = dataNascimento.year.toString().padLeft(4, '0');
         final mes = dataNascimento.month.toString().padLeft(2, '0');
         final dia = dataNascimento.day.toString().padLeft(2, '0');
-
         dataFormatada = '$ano-$mes-$dia';
       }
 
@@ -85,14 +83,40 @@ class AuthProvider extends ChangeNotifier {
 
       _carregando = false;
       notifyListeners();
-
       return true;
     } catch (e) {
       _erro = e.toString().replaceFirst('Exception: ', '');
       _carregando = false;
       notifyListeners();
-
       return false;
+    }
+  }
+
+  Future<void> atualizarFotoPerfil({
+    required Uint8List imagem,
+    required String extensao,
+  }) async {
+    if (_usuario == null) {
+      throw Exception('Usuário não encontrado.');
+    }
+
+    _atualizarCarregamento(true);
+
+    try {
+      final usuarioAtualizado = await AuthService.atualizarFotoPerfil(
+        imagem: imagem,
+        idUsuario: _usuario!.idUsuario,
+        extensao: extensao,
+      );
+
+      _usuario = usuarioAtualizado;
+      _erro = null;
+    } catch (e) {
+      _erro = e.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    } finally {
+      _carregando = false;
+      notifyListeners();
     }
   }
 

@@ -1,9 +1,11 @@
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../providers/auth_provider.dart';
 import '../widgets/sensiv_app_bar.dart';
@@ -19,49 +21,122 @@ class _PerfilScreenState extends State<PerfilScreen> {
   final ImagePicker _imagePicker = ImagePicker();
 
   bool _enviandoFoto = false;
+  Uint8List? _fotoLocal;
+  String? _emailFotoCarregada;
 
   static const Color roxo = Color(0xFF9B8ACB);
   static const Color azul = Color(0xFF9CC9DC);
   static const Color fundo = Color(0xFFF9F8FC);
   static const Color texto = Color(0xFF49445A);
 
+  static const Duration validadeFoto = Duration(hours: 24);
+
+  String _chaveFoto(String email) {
+    return 'sensivapp_foto_${email.toLowerCase().trim()}';
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final usuario = context.read<AuthProvider>().usuario;
+    final email = usuario?.email;
+
+    if (email != null &&
+        email.isNotEmpty &&
+        email != _emailFotoCarregada) {
+      _emailFotoCarregada = email;
+      _carregarFotoLocal(email);
+    }
+  }
+
+  Future<void> _carregarFotoLocal(String email) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final dados = prefs.getString(_chaveFoto(email));
+
+      if (dados == null) return;
+
+      final partes = dados.split('|');
+      if (partes.length != 2) {
+        await prefs.remove(_chaveFoto(email));
+        return;
+      }
+
+      final dataSalva = int.tryParse(partes[0]);
+      if (dataSalva == null) {
+        await prefs.remove(_chaveFoto(email));
+        return;
+      }
+
+      final idade = DateTime.now().millisecondsSinceEpoch - dataSalva;
+
+      if (idade > validadeFoto.inMilliseconds) {
+        await prefs.remove(_chaveFoto(email));
+        return;
+      }
+
+      final bytes = base64Decode(partes[1]);
+
+      if (!mounted) return;
+
+      setState(() {
+        _fotoLocal = bytes;
+      });
+    } catch (_) {
+      // Se a foto local estiver inválida, o perfil continua funcionando.
+    }
+  }
+
   Future<void> _escolherFoto(ImageSource origem) async {
-    Navigator.pop(context);
+    Navigator.of(context).pop();
 
     try {
       final XFile? imagem = await _imagePicker.pickImage(
         source: origem,
-        imageQuality: 80,
-        maxWidth: 800,
-        maxHeight: 800,
+        imageQuality: 75,
+        maxWidth: 700,
+        maxHeight: 700,
       );
 
       if (imagem == null || !mounted) return;
 
-      final Uint8List bytes = await imagem.readAsBytes();
-
-      String extensao = imagem.name.split('.').last.toLowerCase();
-
-      if (extensao == 'heic' || extensao == 'heif') {
-        extensao = 'jpg';
-      }
-
-      if (!['jpg', 'jpeg', 'png', 'webp'].contains(extensao)) {
-        extensao = 'jpg';
-      }
-
       setState(() => _enviandoFoto = true);
 
-      await context.read<AuthProvider>().atualizarFotoPerfil(
-            imagem: bytes,
-            extensao: extensao,
-          );
+      final bytes = await imagem.readAsBytes();
+
+      final usuario = context.read<AuthProvider>().usuario;
+      final email = usuario?.email;
+
+      if (email == null || email.isEmpty) {
+        throw Exception('Não foi possível identificar sua conta.');
+      }
+
+      // Salva a foto no próprio dispositivo/navegador por 24 horas.
+      final prefs = await SharedPreferences.getInstance();
+
+      final dados = '${DateTime.now().millisecondsSinceEpoch}|'
+          '${base64Encode(bytes)}';
+
+      final salvou = await prefs.setString(
+        _chaveFoto(email),
+        dados,
+      );
+
+      if (!salvou) {
+        throw Exception('Não foi possível salvar a foto no dispositivo.');
+      }
 
       if (!mounted) return;
 
+      setState(() {
+        _fotoLocal = bytes;
+        _enviandoFoto = false;
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Foto de perfil atualizada com sucesso!'),
+          content: Text('Foto atualizada! Ela ficará salva por 24 horas.'),
           backgroundColor: Color(0xFF83B99A),
         ),
       );
@@ -71,7 +146,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Não foi possível atualizar a foto: ${e.toString().replaceFirst('Exception: ', '')}',
+            'Não foi possível atualizar a foto: '
+            '${e.toString().replaceFirst('Exception: ', '')}',
           ),
           backgroundColor: Colors.redAccent,
         ),
@@ -92,7 +168,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
           top: Radius.circular(24),
         ),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
@@ -166,10 +242,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
               ),
             ),
             const Spacer(),
-            const Icon(
-              Icons.chevron_right,
-              color: Colors.grey,
-            ),
+            const Icon(Icons.chevron_right, color: Colors.grey),
           ],
         ),
       ),
@@ -179,7 +252,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
   Future<void> _confirmarSaida() async {
     final confirmar = await showDialog<bool>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(
@@ -198,14 +271,14 @@ class _PerfilScreenState extends State<PerfilScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text(
                 'Cancelar',
                 style: TextStyle(color: Colors.grey),
               ),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text(
                 'Sair',
                 style: TextStyle(
@@ -233,7 +306,15 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   void _abrirTela(String rota) {
-    Navigator.pushNamed(context, rota);
+    try {
+      Navigator.pushNamed(context, rota);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Essa tela ainda não está disponível.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -295,9 +376,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                       child: Row(
                         children: [
                           GestureDetector(
-                            onTap: _enviandoFoto
-                                ? null
-                                : _abrirOpcoesFoto,
+                            onTap: _enviandoFoto ? null : _abrirOpcoesFoto,
                             child: Stack(
                               children: [
                                 Container(
@@ -319,10 +398,9 @@ class _PerfilScreenState extends State<PerfilScreen> {
                                               strokeWidth: 2.5,
                                             ),
                                           )
-                                        : (fotoUrl != null &&
-                                                fotoUrl.isNotEmpty)
-                                            ? Image.network(
-                                                fotoUrl,
+                                        : _fotoLocal != null
+                                            ? Image.memory(
+                                                _fotoLocal!,
                                                 fit: BoxFit.cover,
                                                 errorBuilder: (
                                                   context,
@@ -336,11 +414,28 @@ class _PerfilScreenState extends State<PerfilScreen> {
                                                   );
                                                 },
                                               )
-                                            : const Icon(
-                                                Icons.person,
-                                                color: roxo,
-                                                size: 42,
-                                              ),
+                                            : (fotoUrl != null &&
+                                                    fotoUrl.isNotEmpty)
+                                                ? Image.network(
+                                                    fotoUrl,
+                                                    fit: BoxFit.cover,
+                                                    errorBuilder: (
+                                                      context,
+                                                      error,
+                                                      stackTrace,
+                                                    ) {
+                                                      return const Icon(
+                                                        Icons.person,
+                                                        color: roxo,
+                                                        size: 42,
+                                                      );
+                                                    },
+                                                  )
+                                                : const Icon(
+                                                    Icons.person,
+                                                    color: roxo,
+                                                    size: 42,
+                                                  ),
                                   ),
                                 ),
                                 if (!_enviandoFoto)
@@ -426,7 +521,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // CARDS EM GRADE 2x2
+                    // ACESSOS PRINCIPAIS
                     GridView.count(
                       crossAxisCount: 2,
                       shrinkWrap: true,
@@ -443,38 +538,39 @@ class _PerfilScreenState extends State<PerfilScreen> {
                           aoClicar: () => _abrirTela('/dados-pessoais'),
                         ),
                         _cardPerfil(
-                          icone: Icons.notifications_none,
-                          titulo: 'Notificações',
-                          cor: const Color(0xFFE4F0F6),
-                          corIcone: azul,
-                          aoClicar: () => _abrirTela('/notificacoes'),
-                        ),
-                        _cardPerfil(
                           icone: Icons.favorite_border,
-                          titulo: 'Minha saúde',
+                          titulo: 'Meus favoritos',
                           cor: const Color(0xFFF8EAF0),
                           corIcone: const Color(0xFFD99BB5),
-                          aoClicar: () => _abrirTela('/minha-saude'),
+                          aoClicar: () => _abrirTela('/favoritos'),
                         ),
                         _cardPerfil(
-                          icone: Icons.lock_outline,
-                          titulo: 'Privacidade',
+                          icone: Icons.sensors,
+                          titulo: 'Minhas sensibilidades',
+                          cor: const Color(0xFFE4F0F6),
+                          corIcone: azul,
+                          aoClicar: () => _abrirTela('/sensibilidades'),
+                        ),
+                        _cardPerfil(
+                          icone: Icons.contacts_outlined,
+                          titulo: 'Meus contatos',
                           cor: const Color(0xFFE9F1EA),
                           corIcone: const Color(0xFF8BB59A),
-                          aoClicar: () => _abrirTela('/privacidade'),
+                          aoClicar: () => _abrirTela('/contatos'),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 12),
 
-                    // AÇÕES SECUNDÁRIAS
                     _botaoSecundario(
-                      icone: Icons.palette_outlined,
-                      titulo: 'Personalizar aparência',
-                      aoClicar: () => _abrirTela('/aparencia'),
+                      icone: Icons.task_alt,
+                      titulo: 'Minhas tarefas',
+                      aoClicar: () => _abrirTela('/tarefas'),
                     ),
+
                     const SizedBox(height: 10),
+
                     _botaoSecundario(
                       icone: Icons.logout,
                       titulo: 'Sair da conta',

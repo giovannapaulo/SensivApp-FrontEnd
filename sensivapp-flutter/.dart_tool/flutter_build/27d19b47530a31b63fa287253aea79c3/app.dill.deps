@@ -94,6 +94,7 @@ file:///home/codespace/.pub-cache/hosted/pub.dev/http_parser-4.1.2/lib/src/http_
 file:///home/codespace/.pub-cache/hosted/pub.dev/http_parser-4.1.2/lib/src/media_type.dart
 file:///home/codespace/.pub-cache/hosted/pub.dev/http_parser-4.1.2/lib/src/scan.dart
 file:///home/codespace/.pub-cache/hosted/pub.dev/http_parser-4.1.2/lib/src/utils.dart
+file:///home/codespace/.pub-cache/hosted/pub.dev/image_picker-1.2.4/lib/image_picker.dart
 file:///home/codespace/.pub-cache/hosted/pub.dev/image_picker_for_web-3.1.1/lib/image_picker_for_web.dart
 file:///home/codespace/.pub-cache/hosted/pub.dev/image_picker_for_web-3.1.1/lib/src/image_resizer.dart
 file:///home/codespace/.pub-cache/hosted/pub.dev/image_picker_for_web-3.1.1/lib/src/image_resizer_utils.dart
@@ -1340,19 +1341,16 @@ file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/artigos_scree
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/cadastro_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/contatos_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/diario_screen.dart
-file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/favoritos_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/home_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/lista_audio_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/login_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/main_navigation_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/perfil_screen.dart
-file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/sensibilidades_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/splash_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/services/api_service.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/services/auth_service.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/services/contato_service.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/services/conteudo_service.dart
-file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/services/favorito_service.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/services/sintoma_service.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/widgets/app_card.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/widgets/erro_widget.dart

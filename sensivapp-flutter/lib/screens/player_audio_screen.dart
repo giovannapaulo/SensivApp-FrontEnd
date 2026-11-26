@@ -1,6 +1,9 @@
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
+
 import '../core/app_theme.dart';
 import '../models/conteudo.dart';
 
@@ -31,9 +34,11 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
   }
 
   Future<void> carregarAudio() async {
-    final url = widget.item.audioUrl;
+    final url = widget.item.audioUrl?.trim();
 
     if (url == null || url.isEmpty || url == 'pendente') {
+      if (!mounted) return;
+
       setState(() {
         carregando = false;
         erro = 'O áudio deste conteúdo ainda não está disponível.';
@@ -41,31 +46,73 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
       return;
     }
 
+    final endereco = Uri.tryParse(url);
+
+    if (endereco == null ||
+        !endereco.hasScheme ||
+        (endereco.scheme != 'https' && endereco.scheme != 'http')) {
+      if (!mounted) return;
+
+      setState(() {
+        carregando = false;
+        erro = 'O endereço do áudio não é uma URL pública válida.';
+      });
+      return;
+    }
+
     try {
       await player.setUrl(url);
+
+      if (!mounted) return;
+
+      setState(() {
+        carregando = false;
+        erro = null;
+      });
+
+      // Mantém o comportamento antigo: começa a tocar ao abrir.
+      unawaited(iniciarReproducao());
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
-        erro = 'Não foi possível carregar este áudio.';
+        carregando = false;
+        erro = 'Não foi possível carregar o áudio. Verifique a URL '
+            'e as permissões do arquivo no Supabase.';
       });
-    } finally {
-      if (mounted) {
-        setState(() => carregando = false);
-      }
+    }
+  }
+
+  Future<void> iniciarReproducao() async {
+    try {
+      await player.play();
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        erro = 'Não foi possível reproduzir este áudio. '
+            'Verifique se o arquivo está acessível no Supabase.';
+      });
     }
   }
 
   Future<void> reproduzir() async {
     if (player.playing) {
       await player.pause();
-    } else {
-      await player.play();
+      return;
     }
+
+    if (player.processingState == ProcessingState.completed) {
+      await player.seek(Duration.zero);
+    }
+
+    await iniciarReproducao();
   }
 
   Future<void> voltar() async {
     final atual = player.position.inSeconds;
     final novo = (atual - 10).clamp(0, 999999).toInt();
+
     await player.seek(Duration(seconds: novo));
   }
 
@@ -73,6 +120,7 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
     final atual = player.position.inSeconds;
     final duracao = player.duration?.inSeconds ?? atual + 10;
     final novo = (atual + 10).clamp(0, duracao).toInt();
+
     await player.seek(Duration(seconds: novo));
   }
 
@@ -81,7 +129,9 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
     final segundos = duracao.inSeconds.remainder(60);
 
     if (duracao.inHours > 0) {
-      return '${duracao.inHours}:${minutos.toString().padLeft(2, '0')}:${segundos.toString().padLeft(2, '0')}';
+      return '${duracao.inHours}:'
+          '${minutos.toString().padLeft(2, '0')}:'
+          '${segundos.toString().padLeft(2, '0')}';
     }
 
     return '$minutos:${segundos.toString().padLeft(2, '0')}';
@@ -107,14 +157,19 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
         title: Text(widget.ehSom ? 'Sons relaxantes' : 'Meditações'),
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 20),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 25,
+            vertical: 16,
+          ),
           child: Column(
             children: [
-              const Spacer(),
+              const SizedBox(height: 12),
+
+              // Capa menor para deixar os controles visíveis.
               Container(
-                width: double.infinity,
-                height: 260,
+                width: 145,
+                height: 145,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
@@ -125,36 +180,41 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
                       Color(0xFFE9DDF5),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(30),
+                  borderRadius: BorderRadius.circular(28),
                 ),
                 child: Icon(
                   icone,
-                  size: 85,
+                  size: 58,
                   color: AppTheme.lilasEscuro,
                 ),
               ),
-              const SizedBox(height: 35),
+
+              const SizedBox(height: 22),
+
               Text(
                 widget.item.titulo,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 23,
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.texto,
                 ),
               ),
-              const SizedBox(height: 12),
-              if (widget.item.descricao.isNotEmpty)
+
+              if (widget.item.descricao.isNotEmpty) ...[
+                const SizedBox(height: 9),
                 Text(
                   widget.item.descricao,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     height: 1.5,
                     color: AppTheme.textoSecundario,
                   ),
                 ),
-              const SizedBox(height: 30),
+              ],
+
+              const SizedBox(height: 25),
 
               if (carregando)
                 const Padding(
@@ -165,6 +225,7 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
                 )
               else if (erro != null)
                 Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppTheme.azulClaro,
@@ -196,23 +257,28 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
                     final posicao = snapshot.data ?? Duration.zero;
                     final duracao = player.duration ?? Duration.zero;
 
+                    final maximo = duracao.inMilliseconds > 0
+                        ? duracao.inMilliseconds.toDouble()
+                        : 1.0;
+
                     final valor = posicao.inMilliseconds
                         .toDouble()
-                        .clamp(0.0, duracao.inMilliseconds.toDouble());
+                        .clamp(0.0, maximo)
+                        .toDouble();
 
                     return Column(
                       children: [
                         Slider(
                           value: valor,
-                          max: duracao.inMilliseconds > 0
-                              ? duracao.inMilliseconds.toDouble()
-                              : 1,
+                          max: maximo,
                           activeColor: AppTheme.lilasEscuro,
                           inactiveColor: AppTheme.lilasClaro,
                           onChanged: duracao.inMilliseconds > 0
-                              ? (valor) {
+                              ? (novoValor) {
                                   player.seek(
-                                    Duration(milliseconds: valor.toInt()),
+                                    Duration(
+                                      milliseconds: novoValor.round(),
+                                    ),
                                   );
                                 }
                               : null,
@@ -220,7 +286,8 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            mainAxisAlignment:
+                                MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 formatarTempo(posicao),
@@ -243,46 +310,55 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
                     );
                   },
                 ),
+
                 const SizedBox(height: 20),
+
+                // Controles de reprodução.
                 StreamBuilder<PlayerState>(
                   stream: player.playerStateStream,
                   builder: (context, snapshot) {
-                    final estado = snapshot.data;
-                    final tocando = estado?.playing ?? false;
+                    final tocando = snapshot.data?.playing ?? false;
 
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         IconButton(
+                          tooltip: 'Voltar 10 segundos',
                           onPressed: voltar,
                           icon: const Icon(Icons.replay_10_rounded),
-                          iconSize: 38,
+                          iconSize: 35,
                           color: AppTheme.lilasEscuro,
                         ),
-                        const SizedBox(width: 22),
+
+                        const SizedBox(width: 25),
+
                         Container(
-                          width: 76,
-                          height: 76,
+                          width: 64,
+                          height: 64,
                           decoration: const BoxDecoration(
                             color: AppTheme.lilas,
                             shape: BoxShape.circle,
                           ),
                           child: IconButton(
+                            tooltip: tocando ? 'Pausar' : 'Reproduzir',
                             onPressed: reproduzir,
                             icon: Icon(
                               tocando
                                   ? Icons.pause_rounded
                                   : Icons.play_arrow_rounded,
-                              size: 43,
+                              size: 37,
                             ),
                             color: AppTheme.lilasEscuro,
                           ),
                         ),
-                        const SizedBox(width: 22),
+
+                        const SizedBox(width: 25),
+
                         IconButton(
+                          tooltip: 'Avançar 10 segundos',
                           onPressed: avancar,
                           icon: const Icon(Icons.forward_10_rounded),
-                          iconSize: 38,
+                          iconSize: 35,
                           color: AppTheme.lilasEscuro,
                         ),
                       ],
@@ -290,7 +366,9 @@ class _PlayerAudioScreenState extends State<PlayerAudioScreen> {
                   },
                 ),
               ],
-              const Spacer(),
+
+              const SizedBox(height: 25),
+
               TextButton.icon(
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.arrow_back_rounded),

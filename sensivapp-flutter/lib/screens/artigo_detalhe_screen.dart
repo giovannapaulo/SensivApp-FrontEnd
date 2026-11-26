@@ -132,6 +132,10 @@ class _ArtigoDetalheScreenState extends State<ArtigoDetalheScreen> {
   Widget build(BuildContext context) {
     final artigo = widget.artigo;
 
+    final conteudoFormatado = artigo.conteudo
+        .replaceAll(r'\n', '\n')
+        .replaceAll(r'\r', '');
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -229,7 +233,7 @@ class _ArtigoDetalheScreenState extends State<ArtigoDetalheScreen> {
           ),
           const SizedBox(height: 24),
           MarkdownBody(
-            data: artigo.conteudo,
+            data: conteudoFormatado,
             selectable: true,
             styleSheet: MarkdownStyleSheet(
               p: const TextStyle(

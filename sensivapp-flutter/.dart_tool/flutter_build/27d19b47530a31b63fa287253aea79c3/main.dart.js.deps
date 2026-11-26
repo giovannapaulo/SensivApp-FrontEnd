@@ -1411,6 +1411,7 @@ file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/lista_audio_s
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/login_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/main_navigation_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/perfil_screen.dart
+file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/player_audio_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/sensibilidades_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/screens/splash_screen.dart
 file:///workspaces/sensivapp-flutter/sensivapp-flutter/lib/services/api_service.dart

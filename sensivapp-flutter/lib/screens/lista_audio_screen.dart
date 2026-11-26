@@ -1,10 +1,11 @@
+
 import 'package:flutter/material.dart';
-import 'package:just_audio/just_audio.dart';
 import '../core/app_theme.dart';
 import '../models/conteudo.dart';
 import '../services/conteudo_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/loading_widget.dart';
+import 'player_audio_screen.dart';
 
 class ListaAudioScreen extends StatefulWidget {
   final String tipo;
@@ -19,12 +20,7 @@ class ListaAudioScreen extends StatefulWidget {
 }
 
 class _ListaAudioScreenState extends State<ListaAudioScreen> {
-  final AudioPlayer player = AudioPlayer();
-
   late Future<List<Conteudo>> futuro;
-  int? tocandoId;
-  bool carregandoAudio = false;
-  bool reproduzindo = false;
 
   bool get ehSom => widget.tipo == 'som';
 
@@ -34,73 +30,18 @@ class _ListaAudioScreenState extends State<ListaAudioScreen> {
     futuro = ehSom
         ? ConteudoService.listarSons()
         : ConteudoService.listarMeditacoes();
-
-    player.playerStateStream.listen((estado) {
-      if (!mounted) return;
-      setState(() {
-        reproduzindo = estado.playing;
-        if (estado.processingState == ProcessingState.completed) {
-          tocandoId = null;
-        }
-      });
-    });
   }
 
-  Future<void> tocar(Conteudo item) async {
-    if (item.audioUrl == null ||
-        item.audioUrl!.isEmpty ||
-        item.audioUrl == 'pendente') {
-      mensagem('O áudio deste conteúdo ainda não está disponível.');
-      return;
-    }
-
-    if (tocandoId == item.id && reproduzindo) {
-      await player.pause();
-      return;
-    }
-
-    if (tocandoId == item.id && !reproduzindo) {
-      await player.play();
-      return;
-    }
-
-    setState(() {
-      carregandoAudio = true;
-      tocandoId = item.id;
-    });
-
-    try {
-      await player.setUrl(item.audioUrl!);
-      await player.play();
-    } catch (e) {
-      mensagem('Não foi possível reproduzir este áudio.');
-      setState(() => tocandoId = null);
-    } finally {
-      if (mounted) setState(() => carregandoAudio = false);
-    }
-  }
-
-  Future<void> parar() async {
-    await player.stop();
-    setState(() {
-      tocandoId = null;
-      reproduzindo = false;
-    });
-  }
-
-  void mensagem(String texto) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(texto),
-        behavior: SnackBarBehavior.floating,
+  void abrirPlayer(Conteudo item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PlayerAudioScreen(
+          item: item,
+          ehSom: ehSom,
+        ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    player.dispose();
-    super.dispose();
   }
 
   @override
@@ -156,52 +97,24 @@ class _ListaAudioScreenState extends State<ListaAudioScreen> {
                 ),
               ),
               const SizedBox(height: 22),
-              if (tocandoId != null)
-                AppCard(
-                  cor: AppTheme.lilasClaro,
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.graphic_eq_rounded,
-                        color: AppTheme.lilasEscuro,
-                        size: 27,
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Text(
-                          'Áudio em reprodução',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.texto,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: parar,
-                        icon: const Icon(Icons.stop_circle_outlined),
-                        color: AppTheme.lilasEscuro,
-                      ),
-                    ],
-                  ),
-                ),
               if (itens.isEmpty)
                 const AppCard(
                   child: Text('Nenhum conteúdo disponível no momento.'),
                 ),
               ...itens.map((item) {
-                final selecionado = tocandoId == item.id;
-
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 13),
                   child: AppCard(
-                    cor: selecionado ? AppTheme.lilasClaro : Colors.white,
+                    onTap: () => abrirPlayer(item),
                     child: Row(
                       children: [
                         Container(
                           width: 54,
                           height: 54,
                           decoration: BoxDecoration(
-                            color: ehSom ? AppTheme.azulClaro : AppTheme.lilas,
+                            color: ehSom
+                                ? AppTheme.azulClaro
+                                : AppTheme.lilas,
                             borderRadius: BorderRadius.circular(17),
                           ),
                           child: Icon(
@@ -246,22 +159,8 @@ class _ListaAudioScreenState extends State<ListaAudioScreen> {
                             backgroundColor: AppTheme.lilas,
                             foregroundColor: AppTheme.lilasEscuro,
                           ),
-                          onPressed: carregandoAudio && selecionado
-                              ? null
-                              : () => tocar(item),
-                          icon: carregandoAudio && selecionado
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Icon(
-                                  selecionado && reproduzindo
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                ),
+                          onPressed: () => abrirPlayer(item),
+                          icon: const Icon(Icons.play_arrow_rounded),
                         ),
                       ],
                     ),

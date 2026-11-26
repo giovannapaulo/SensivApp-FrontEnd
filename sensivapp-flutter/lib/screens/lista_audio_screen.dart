@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/conteudo.dart';
 import '../services/conteudo_service.dart';
+import '../services/favorito_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/loading_widget.dart';
 import 'player_audio_screen.dart';
@@ -21,15 +22,75 @@ class ListaAudioScreen extends StatefulWidget {
 
 class _ListaAudioScreenState extends State<ListaAudioScreen> {
   late Future<List<Conteudo>> futuro;
+  Set<int> favoritos = {};
 
   bool get ehSom => widget.tipo == 'som';
 
   @override
   void initState() {
     super.initState();
+
     futuro = ehSom
         ? ConteudoService.listarSons()
         : ConteudoService.listarMeditacoes();
+
+    carregarFavoritos();
+  }
+
+  Future<void> carregarFavoritos() async {
+    try {
+      final lista = ehSom
+          ? await FavoritoService.listarSons()
+          : await FavoritoService.listarMeditacoes();
+
+      if (!mounted) return;
+
+      setState(() {
+        favoritos = lista.map((item) => item.id).toSet();
+      });
+    } catch (_) {}
+  }
+
+  Future<void> alternarFavorito(Conteudo item) async {
+    final jaFavoritado = favoritos.contains(item.id);
+    final tipo = ehSom ? 'som' : 'meditacao';
+
+    try {
+      if (jaFavoritado) {
+        await FavoritoService.desfavoritar(tipo, item.id);
+      } else {
+        await FavoritoService.favoritar(tipo, item.id);
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        if (jaFavoritado) {
+          favoritos.remove(item.id);
+        } else {
+          favoritos.add(item.id);
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            jaFavoritado
+                ? 'Removido dos favoritos.'
+                : 'Adicionado aos favoritos.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível atualizar os favoritos.'),
+        ),
+      );
+    }
   }
 
   void abrirPlayer(Conteudo item) {
@@ -102,6 +163,8 @@ class _ListaAudioScreenState extends State<ListaAudioScreen> {
                   child: Text('Nenhum conteúdo disponível no momento.'),
                 ),
               ...itens.map((item) {
+                final favoritado = favoritos.contains(item.id);
+
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 13),
                   child: AppCard(
@@ -153,7 +216,18 @@ class _ListaAudioScreenState extends State<ListaAudioScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        IconButton(
+                          onPressed: () => alternarFavorito(item),
+                          icon: Icon(
+                            favoritado
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color: AppTheme.lilasEscuro,
+                          ),
+                          tooltip: favoritado
+                              ? 'Remover dos favoritos'
+                              : 'Adicionar aos favoritos',
+                        ),
                         IconButton.filled(
                           style: IconButton.styleFrom(
                             backgroundColor: AppTheme.lilas,

@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/conteudo.dart';
@@ -5,7 +6,7 @@ import '../services/favorito_service.dart';
 import '../widgets/app_card.dart';
 import '../widgets/loading_widget.dart';
 import 'artigo_detalhe_screen.dart';
-import 'lista_audio_screen.dart';
+import 'player_audio_screen.dart';
 
 class FavoritosScreen extends StatefulWidget {
   const FavoritosScreen({super.key});
@@ -50,6 +51,64 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
     }
   }
 
+  Future<void> removerFavorito(Conteudo item) async {
+    try {
+      await FavoritoService.desfavoritar(item.tipo, item.id);
+
+      if (!mounted) return;
+
+      setState(() {
+        switch (item.tipo) {
+          case 'artigo':
+            artigos.removeWhere((favorito) => favorito.id == item.id);
+            break;
+          case 'som':
+            sons.removeWhere((favorito) => favorito.id == item.id);
+            break;
+          case 'meditacao':
+            meditacoes.removeWhere((favorito) => favorito.id == item.id);
+            break;
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Removido dos favoritos.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível remover o favorito.'),
+        ),
+      );
+    }
+  }
+
+  void abrirConteudo(Conteudo item) {
+    if (item.tipo == 'artigo') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ArtigoDetalheScreen(artigo: item),
+        ),
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PlayerAudioScreen(
+            item: item,
+            ehSom: item.tipo == 'som',
+          ),
+        ),
+      );
+    }
+  }
+
   Widget secao(String titulo, List<Conteudo> itens) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,6 +132,7 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
           (item) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: AppCard(
+              onTap: () => abrirConteudo(item),
               child: Row(
                 children: [
                   const Icon(
@@ -88,6 +148,14 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
                         color: AppTheme.texto,
                       ),
                     ),
+                  ),
+                  IconButton(
+                    onPressed: () => removerFavorito(item),
+                    icon: const Icon(
+                      Icons.favorite,
+                      color: AppTheme.lilasEscuro,
+                    ),
+                    tooltip: 'Remover dos favoritos',
                   ),
                 ],
               ),
